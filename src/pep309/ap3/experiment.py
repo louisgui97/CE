@@ -385,6 +385,7 @@ def _write_report(
         "",
         "**Aluno:** Louis Guilherme Marinho de Resende  ",
         "**Matrícula:** 2025.10204",
+        "**Repositório:** [louisgui97/CE](https://github.com/louisgui97/CE)",
         "",
         "## Objetivo e parâmetros comuns",
         "",
