@@ -43,10 +43,23 @@ Caso 2 do algoritmo genético.
 python -m pep309.ap2 --seed 309 --output AP2\resultados
 ```
 
-Sem `--seed`, a AP1 usa sementes aleatórias e a ordem dos casos é aleatorizada;
-na AP2, as sementes continuam pareadas com a AP1 e apenas a ordem dos casos
-muda. Os scripts salvam os dados de execução (CSV e JSON); os relatórios em
-`relatorio.md`.
+### AP3 – ES, Colônia de Formigas, Clonal e PSO
+
+Enunciado: [AP3/PEP309-2026-02-assignment-003-muli.pdf](AP3/PEP309-2026-02-assignment-003-muli.pdf).
+Implementa dois casos de teste para cada uma das quatro famílias; destaca a
+melhor configuração e compara-a às melhores médias das AP1 e AP2.
+As implementações estão separadas em `es.py`, `ant_colony.py`, `clonal.py` e
+`pso.py`.
+
+```powershell
+python -m pep309.ap3 --seed 309 --output AP3\resultados
+```
+
+Os resultados da AP1 e AP2 são necessários para as comparações pareadas
+(`--ap1-results` e `--ap2-results` permitem alterar seus caminhos). Sem
+`--seed`, a ordem dos casos é aleatória. Os scripts salvam execuções em CSV,
+resultados estruturados em JSON e o relatório em `relatorio.md`; a AP3 também
+gera a figura comparativa `extremos-fitness.svg`.
 
 ## Testes
 
