@@ -15,11 +15,13 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+tf = ["matplotlib>=3.8"]
 
 [project.scripts]
 pep309-ap1 = "pep309.ap1.experiment:main"
 pep309-ap2 = "pep309.ap2.experiment:main"
 pep309-ap3 = "pep309.ap3.experiment:main"
+pep309-tf = "pep309.tf.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,37 @@
+{
+  "name": "i03_j2_hom_r2",
+  "num_products": 3,
+  "num_suppliers": 2,
+  "num_periods": 20,
+  "structure": "hom",
+  "seed": 1837646545,
+  "prices": [
+    [
+      6.0,
+      6.0
+    ],
+    [
+      6.0,
+      7.0
+    ],
+    [
+      7.0,
+      9.0
+    ]
+  ],
+  "order_costs": [
+    58.0,
+    69.0
+  ],
+  "holding_costs": [
+    0.8219366473852016,
+    0.2693189063247934,
+    2.2742288706580673
+  ],
+  "stockout_costs": [
+    20.0,
+    15.0,
+    15.0
+  ],
+  "fixed_stockout_cost": 79.0
+}

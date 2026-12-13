@@ -61,6 +61,46 @@ Os resultados da AP1 e AP2 são necessários para as comparações pareadas
 resultados estruturados em JSON e o relatório em `relatorio.md`; a AP3 também
 gera a figura comparativa `extremos-fitness.svg`.
 
+### Trabalho Final – políticas (s,S) com seleção de fornecedores
+
+Enunciado: [TF/PEP309-2026-02-final-project.pdf](TF/PEP309-2026-02-final-project.pdf).
+Guia de decisões e etapas: [TF/guia-trabalho-final.md](TF/guia-trabalho-final.md).
+Artigo (template SBC): [TF/artigo/artigo.tex](TF/artigo/artigo.tex).
+
+O trabalho reimplementa o modelo de estoque estocástico multiproduto e
+multifornecedor da minha dissertação (demanda aleatória, vendas perdidas e
+custo fixo de pedido compartilhado por fornecedor) e otimiza políticas `(s,S)`
+estacionárias com escolha de fornecedor por produto. A aptidão é o custo médio
+simulado em cenários de treino comuns (SAA); a melhor política de cada execução
+é reavaliada em 1.000 cenários de teste fixos. Um AG com representação real
+(técnica principal, operadores da AP1) é comparado à evolução diferencial
+(operadores da AP2), a uma heurística EOQ/newsvendor e à busca aleatória, com o
+mesmo orçamento de avaliações, em 12 instâncias sintéticas. A implementação
+está em `src/pep309/tf/` e requer o extra `tf` (matplotlib):
+
+```powershell
+python -m pip install -e ".[dev,tf]"
+python -m pep309.tf instancias            # 3 instâncias de calibração e 12 de teste
+python -m pep309.tf piloto                # N de treino, orçamento e limites de s e S
+python -m pep309.tf calibracao            # fatorial completo do AG e da ED
+python -m pep309.tf experimento           # 30 execuções pareadas por instância
+python -m pep309.tf figuras               # tabelas, figuras e análise das políticas
+```
+
+Todos os comandos usam `--seed 309` por padrão e aceitam `--workers` (processos
+paralelos); `calibracao` e `experimento` aceitam `--runs`, `--budget` e
+`--train-scenarios`. As instâncias e os cenários ficam em `TF/instancias/`; os
+resultados (`piloto/`, `calibracao/`, `execucoes.csv`, `convergencia.csv`,
+`resultados.json`, `relatorio.md` e, gerados por `figuras`, `politicas.json` e
+`politicas.md`) em `TF/resultados/`; as tabelas e figuras geradas em
+`TF/artigo/tabelas/` e `TF/artigo/figuras/`. Para compilar o artigo
+(LaTeX com `latexmk`):
+
+```powershell
+cd TF\artigo
+latexmk -pdf -interaction=nonstopmode artigo.tex
+```
+
 ## Testes
 
 Os testes automatizados verificam componentes dos algoritmos e aspectos

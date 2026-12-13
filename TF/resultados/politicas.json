@@ -1,0 +1,143 @@
+{
+  "classes": {
+    "i03_j2": {
+      "AG": {
+        "reorder_point": 160.5888888888889,
+        "lot_size": 18.03611111111111,
+        "suppliers_used": 1.25,
+        "supplier_orders_per_period": 1.1879395833333333,
+        "products_per_order": 2.4976230889016944,
+        "ordering_share_pct": 3.8506195807271895,
+        "fill_rate_pct": 98.16015839397927,
+        "cheapest_price_share_pct": 100.0,
+        "profile1_share_pct": 100.0
+      },
+      "BA": {
+        "reorder_point": 127.42222222222223,
+        "lot_size": 102.09166666666667,
+        "suppliers_used": 1.3166666666666667,
+        "supplier_orders_per_period": 1.1299091666666667,
+        "products_per_order": 1.829639098878668,
+        "ordering_share_pct": 3.364437114630535,
+        "fill_rate_pct": 95.33606122824482,
+        "cheapest_price_share_pct": 98.88888888888889,
+        "profile1_share_pct": 100.0
+      },
+      "ED": {
+        "reorder_point": 162.21666666666667,
+        "lot_size": 16.32777777777778,
+        "suppliers_used": 1.25,
+        "supplier_orders_per_period": 1.1884679166666667,
+        "products_per_order": 2.5161904000052586,
+        "ordering_share_pct": 3.8528453789981367,
+        "fill_rate_pct": 98.17702971536428,
+        "cheapest_price_share_pct": 100.0,
+        "profile1_share_pct": 100.0
+      },
+      "HEU": {
+        "reorder_point": 175.58333333333334,
+        "lot_size": 117.16666666666667,
+        "suppliers_used": 1.25,
+        "supplier_orders_per_period": 1.0634875,
+        "products_per_order": 1.7521952436017805,
+        "ordering_share_pct": 3.0159276378735753,
+        "fill_rate_pct": 99.8990342374035,
+        "cheapest_price_share_pct": 100.0,
+        "profile1_share_pct": 100.0
+      }
+    },
+    "i10_j3": {
+      "AG": {
+        "reorder_point": 153.47583333333333,
+        "lot_size": 28.842499999999998,
+        "suppliers_used": 2.4916666666666667,
+        "supplier_orders_per_period": 2.39356875,
+        "products_per_order": 3.8335671263294624,
+        "ordering_share_pct": 2.4342160175893914,
+        "fill_rate_pct": 98.39288015147665,
+        "cheapest_price_share_pct": 89.16666666666667,
+        "profile1_share_pct": 100.0
+      },
+      "BA": {
+        "reorder_point": 148.07166666666666,
+        "lot_size": 243.80083333333332,
+        "suppliers_used": 2.7083333333333335,
+        "supplier_orders_per_period": 2.2211183333333335,
+        "products_per_order": 2.134673515848609,
+        "ordering_share_pct": 1.5611235507943637,
+        "fill_rate_pct": 95.34211666369895,
+        "cheapest_price_share_pct": 72.41666666666667,
+        "profile1_share_pct": 94.5
+      },
+      "ED": {
+        "reorder_point": 166.27833333333334,
+        "lot_size": 15.363333333333333,
+        "suppliers_used": 2.475,
+        "supplier_orders_per_period": 2.418312083333333,
+        "products_per_order": 4.0141207685060465,
+        "ordering_share_pct": 2.5221739159681715,
+        "fill_rate_pct": 98.64572738701467,
+        "cheapest_price_share_pct": 95.58333333333333,
+        "profile1_share_pct": 100.0
+      },
+      "HEU": {
+        "reorder_point": 177.675,
+        "lot_size": 112.0,
+        "suppliers_used": 2.5,
+        "supplier_orders_per_period": 2.2511875000000003,
+        "products_per_order": 2.84147283515202,
+        "ordering_share_pct": 2.0208167270258093,
+        "fill_rate_pct": 99.92756734549907,
+        "cheapest_price_share_pct": 100.0,
+        "profile1_share_pct": 100.0
+      }
+    },
+    "i30_j5": {
+      "AG": {
+        "reorder_point": 138.65805555555556,
+        "lot_size": 74.92666666666668,
+        "suppliers_used": 4.0,
+        "supplier_orders_per_period": 3.9857266666666664,
+        "products_per_order": 6.073995914421528,
+        "ordering_share_pct": 1.4100123417203094,
+        "fill_rate_pct": 97.38814222217785,
+        "cheapest_price_share_pct": 73.75,
+        "profile1_share_pct": 100.0
+      },
+      "BA": {
+        "reorder_point": 167.4563888888889,
+        "lot_size": 322.9477777777778,
+        "suppliers_used": 4.966666666666667,
+        "supplier_orders_per_period": 4.377248749999999,
+        "products_per_order": 2.63762044209932,
+        "ordering_share_pct": 0.8909599779202163,
+        "fill_rate_pct": 95.94688573222427,
+        "cheapest_price_share_pct": 40.69444444444445,
+        "profile1_share_pct": 79.44444444444443
+      },
+      "ED": {
+        "reorder_point": 147.81944444444443,
+        "lot_size": 55.648888888888884,
+        "suppliers_used": 4.0,
+        "supplier_orders_per_period": 3.989631666666667,
+        "products_per_order": 6.5552885791766755,
+        "ordering_share_pct": 1.4522670000389077,
+        "fill_rate_pct": 97.65857625522524,
+        "cheapest_price_share_pct": 80.44444444444444,
+        "profile1_share_pct": 100.0
+      },
+      "HEU": {
+        "reorder_point": 180.28333333333333,
+        "lot_size": 146.34166666666667,
+        "suppliers_used": 4.0,
+        "supplier_orders_per_period": 3.9642,
+        "products_per_order": 4.51570261102135,
+        "ordering_share_pct": 1.3315904334063036,
+        "fill_rate_pct": 99.93402856287133,
+        "cheapest_price_share_pct": 100.0,
+        "profile1_share_pct": 100.0
+      }
+    }
+  },
+  "max_relative_cost_deviation": 0.0
+}

@@ -1,0 +1,687 @@
+\RequirePackage{fix-cm}
+\documentclass[12pt]{article}
+
+% O sbc-template.tex original carrega inputenc com utf8 e latin1 ao mesmo tempo
+% (Option clash). Este artigo usa somente UTF-8.
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{graphicx,url}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,decorations.pathreplacing,arrows.meta}
+
+\sloppy
+
+% Marcador de texto pendente. Nenhum deve restar na versão entregue.
+\newcommand{\pendente}[1]{\textcolor{red}{\textbf{[}#1\textbf{]}}}
+% Tabelas e figuras geradas por "python -m pep309.tf figuras".
+\newcommand{\tabelagerada}[2]{%
+  \IfFileExists{tabelas/#1.tex}{\input{tabelas/#1.tex}}{\pendente{#2}}}
+\newcommand{\figuragerada}[2]{%
+  \IfFileExists{figuras/#1.pdf}%
+    {\includegraphics[width=\textwidth]{figuras/#1.pdf}}%
+    {\fbox{\parbox[c][4cm][c]{.9\textwidth}{\centering\pendente{#2}}}}}
+
+\newcommand{\Exp}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{Otimização Evolucionária de Políticas $(s,S)$ com Seleção de\\
+  Fornecedores em um Sistema de Estoque Estocástico Multiproduto}
+
+\author{Louis Guilherme Marinho de Resende\inst{1}}
+
+\address{Programa de Pós-Graduação em Engenharia de Produção (PPGEP)\\
+  Universidade Federal de Ouro Preto (UFOP) -- Ouro Preto -- MG -- Brasil
+  \email{louis.resende@aluno.ufop.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  This paper addresses the tuning of stationary $(s,S)$ replenishment policies with
+  supplier selection in a multi-item, multi-supplier inventory system with stochastic
+  demand, lost sales and a fixed ordering cost shared by all items ordered from the same
+  supplier in a period. The expected cost is estimated by simulation over common random
+  number scenarios, and a real-coded genetic algorithm is compared with differential
+  evolution, a classical EOQ/newsvendor heuristic and random search under the same
+  evaluation budget on twelve synthetic instances.
+  Both evolutionary algorithms beat the heuristic in almost every run and random search
+  in every run. They tied on the small instances, while the tuned differential evolution
+  was significantly better than the genetic algorithm on seven of the eight medium and
+  large instances. The evolved policies use small lots, order almost every period and
+  accept a slightly lower fill rate in exchange for much lower holding costs.
+\end{abstract}
+
+\begin{resumo}
+  Este artigo trata do ajuste de políticas de reposição $(s,S)$ estacionárias com
+  seleção de fornecedores em um sistema de estoque multiproduto e multifornecedor com
+  demanda estocástica, vendas perdidas e custo fixo de pedido compartilhado pelos
+  produtos pedidos ao mesmo fornecedor em um período. O custo esperado é estimado por
+  simulação com cenários de números aleatórios comuns, e um algoritmo genético com
+  representação real é comparado à evolução diferencial, a uma heurística clássica
+  EOQ/\textit{newsvendor} e à busca aleatória, com o mesmo orçamento de avaliações, em
+  doze instâncias sintéticas. Os dois algoritmos evolucionários superaram a heurística em
+  quase todas as execuções e a busca aleatória em todas. Eles empataram nas instâncias
+  pequenas, e a evolução diferencial calibrada foi significativamente melhor que o
+  algoritmo genético em sete das oito instâncias médias e grandes. As políticas
+  encontradas usam lotes pequenos, pedem quase todo período e aceitam uma taxa de
+  atendimento um pouco menor em troca de um custo de manutenção muito menor.
+\end{resumo}
+
+% ---------------------------------------------------------------------------
+\section{Introdução}
+\label{sec:introducao}
+
+% Contexto, lacuna, objetivo, contribuições e organização (cerca de 1 página).
+Empresas que compram vários produtos de vários fornecedores precisam decidir, a cada
+período, quanto pedir e de quem comprar. Quando o custo fixo de um pedido é cobrado por
+fornecedor, e não por produto, as decisões dos produtos ficam acopladas: pedir vários
+itens ao mesmo fornecedor no mesmo período dilui o custo fixo. Sob demanda incerta,
+essas decisões ainda precisam equilibrar custos de manutenção e de falta
+\cite{silver2017}. Esse acoplamento é comum em compras de suprimentos industriais e
+no varejo, em que fornecedores com preço unitário menor costumam exigir custos fixos de
+pedido ou de transporte maiores, e a escolha do fornecedor de cada produto altera a
+frequência e o custo dos pedidos de todos os demais.
+
+A política $(s,S)$ é ótima para um único item com custo fixo de pedido
+\cite{scarf1960}, mas a seleção de fornecedores e o custo fixo compartilhado eliminam
+uma solução fechada para o caso multiproduto. Este trabalho trata o ajuste dos
+parâmetros da política como um problema de otimização via simulação, em que a função
+objetivo é uma caixa-preta estocástica, cenário adequado para algoritmos evolucionários
+\cite{eiben2015,jin2005}.
+
+O objetivo deste trabalho é avaliar se um algoritmo genético (AG) com representação real
+ajusta políticas $(s,S)$ com seleção de fornecedores melhor que alternativas simples, em
+um modelo de estoque estocástico reimplementado da minha dissertação. As
+contribuições são: (i) a formulação do problema como otimização via simulação com custo
+fixo de pedido compartilhado por fornecedor; (ii) uma representação real cuja
+decodificação sempre produz uma política factível, com $S_i \ge s_i$ e um fornecedor
+$j_i \in J$ para cada produto, sem necessidade de corrigir soluções inviáveis; e (iii)
+a comparação do AG com a evolução diferencial (ED), uma heurística clássica e a busca
+aleatória, com mesmo orçamento, calibração equivalente e testes estatísticos pareados.
+A Seção~\ref{sec:fundamentacao}
+revisa trabalhos relacionados; a Seção~\ref{sec:problema} descreve o problema; a
+Seção~\ref{sec:metodologia}, a metodologia; a Seção~\ref{sec:resultados}, os resultados;
+e as Seções~\ref{sec:discussao} e~\ref{sec:conclusao}, a discussão e as conclusões.
+
+% ---------------------------------------------------------------------------
+\section{Fundamentação e trabalhos relacionados}
+\label{sec:fundamentacao}
+
+% Cerca de 1,5 página.
+\paragraph{Dimensionamento de lotes com seleção de fornecedores.}
+O dimensionamento de lotes multiproduto e multiperíodo com seleção de fornecedores, com
+custo fixo de pedido por fornecedor, foi tratado em \cite{basnet2005} por um algoritmo
+enumerativo e uma heurística. Em \cite{cardenas2015}, o mesmo problema foi resolvido por
+uma heurística do tipo \textit{reduce and optimize} com uma nova desigualdade válida,
+superior ao CPLEX em qualidade e tempo nas instâncias testadas. Uma extensão para
+demanda estocástica não estacionária foi proposta em \cite{purohit2016}. Esses
+trabalhos usam programação matemática e decisões de pedido por período; aqui, a decisão
+é uma política estacionária avaliada por simulação. Como minha dissertação já
+utiliza instâncias sintéticas geradas a partir das distribuições dos parâmetros do
+modelo, este trabalho mantém essa base, adaptando as instâncias ao seu escopo. A escolha
+preserva continuidade com o projeto de mestrado e permite avaliar os métodos em
+características de problema compatíveis; não constitui, por si só, uma comparação direta
+de desempenho com os resultados da dissertação.
+
+\paragraph{Políticas $(s,S)$ e otimização via simulação.}
+Para um único item com custo fixo de pedido, a política $(s,S)$ é ótima
+\cite{scarf1960}: pede-se até $S$ sempre que o estoque cai a $s$ ou abaixo. Com vários
+itens, fornecedores e custos compartilhados, os parâmetros ótimos deixam de ter forma
+fechada, e uma abordagem prática é fixar a estrutura da política e ajustar seus
+parâmetros por simulação. Quando a esperança do custo não tem expressão analítica, a
+aproximação por média amostral (SAA) substitui a esperança pela média em um conjunto
+fixo de cenários e resolve o problema determinístico resultante \cite{kleywegt2002}.
+
+\paragraph{Algoritmos evolucionários em estoques e sob incerteza.}
+Algoritmos genéticos e evolução diferencial já foram aplicados ao problema de reposição
+conjunta \cite{khouja2000,wang2012jrp}, inclusive em versão estocástica integrada à
+entrega \cite{wang2012sjrp}. Simulação de eventos discretos e AG com codificação não
+binária também foram combinados para definir políticas de estoque multiproduto com
+demanda e \textit{lead time} estocásticos \cite{jackson2018}. Quando a aptidão é ruidosa, a média de várias avaliações (média explícita) ou populações
+maiores (média implícita) reduzem o risco de selecionar soluções favorecidas pelo ruído
+\cite{jin2005}. Este trabalho combina esses
+elementos: política $(s,S)$ com seleção de fornecedores, aptidão por SAA com cenários
+comuns e comparação entre AG e ED sob o mesmo protocolo.
+
+% ---------------------------------------------------------------------------
+\section{Descrição do problema}
+\label{sec:problema}
+
+Considere um conjunto $I$ de produtos, um conjunto $J$ de fornecedores e um horizonte
+de $T$ períodos. A notação está na Tabela~\ref{tab:notacao}. O modelo reimplementa o
+sistema de estoque estocástico da minha dissertação, sem a otimização matemática e o
+agente de aprendizado por reforço lá utilizados.
+
+\begin{table}[ht]
+  \centering
+  \caption{Notação.}
+  \label{tab:notacao}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Símbolo & Descrição \\
+    \midrule
+    $I$, $J$, $T$ & produtos, fornecedores e número de períodos \\
+    $P_{ij}$ & preço unitário do produto $i$ no fornecedor $j$ \\
+    $O_j$ & custo fixo de pedido do fornecedor $j$ (por período com pedido) \\
+    $H_i$ & custo de manutenção por unidade em estoque ao fim do período \\
+    $F_i$ & custo de falta por unidade não atendida \\
+    $f^F$ & custo fixo de falta, por produto em falta no período \\
+    $d_{it}$ & demanda do produto $i$ no período $t$ (aleatória) \\
+    $I^0_i$ & estoque inicial do produto $i$ (aleatório) \\
+    $\xi = (I^0, d)$ & cenário: estoques iniciais e matriz de demandas \\
+    $\theta = (s_i, S_i, j_i)_{i \in I}$ & política: ponto de pedido, nível máximo e fornecedor \\
+    $I_{it}$, $q_{it}$, $L_{it}$ & estoque inicial, quantidade pedida e vendas perdidas \\
+    $Y_{jt}$ & 1 se há pedido ao fornecedor $j$ no período $t$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Em cada período $t$ de um cenário, com $I_{i1} = I^0_i$, a política pede
+$q_{it} = (S_i - I_{it})\,\ind[I_{it} \le s_i]$ ao fornecedor $j_i$, com
+\textit{lead time} nulo. Em seguida a demanda se realiza, e
+
+\begin{align}
+  Y_{jt}      &= \ind\bigl[\exists\, i : j_i = j,\ q_{it} > 0\bigr], \label{eq:y}\\
+  L_{it}      &= \max\{0,\ d_{it} - I_{it} - q_{it}\}, \label{eq:l}\\
+  I_{i,t+1}   &= \max\{0,\ I_{it} + q_{it} - d_{it}\}. \label{eq:estoque}
+\end{align}
+
+O custo de uma política em um cenário é
+
+\begin{equation}
+  C(\theta, \xi) = \sum_{t=1}^{T} \Bigl[
+    \sum_{i \in I} P_{i j_i} q_{it}
+    + \sum_{j \in J} O_j Y_{jt}
+    + \sum_{i \in I} H_i I_{i,t+1}
+    + \sum_{i \in I} \bigl(F_i L_{it} + f^F \ind[L_{it} > 0]\bigr)
+  \Bigr],
+  \label{eq:custo}
+\end{equation}
+
+\noindent e o problema é minimizar o custo esperado, aproximado pela média em $N$
+cenários (SAA) \cite{kleywegt2002}:
+
+\begin{equation}
+  \min_{\theta}\ \Exp_{\xi}\bigl[C(\theta,\xi)\bigr]
+  \;\approx\; \min_{\theta}\ \hat{C}_N(\theta)
+  = \frac{1}{N} \sum_{n=1}^{N} C(\theta, \xi^n).
+  \label{eq:saa}
+\end{equation}
+
+O custo fixo $O_j$ é cobrado uma vez por fornecedor e período (Eq.~\ref{eq:y}), o que
+acopla os produtos que compram do mesmo fornecedor. Cada produto compra de um único
+fornecedor $j_i$ em todo o horizonte (\textit{single sourcing}); no modelo de
+otimização da dissertação, o pedido de um produto podia ser dividido entre vários
+fornecedores no mesmo período. Essa simplificação mantém a política com três parâmetros
+por produto e é discutida na Seção~\ref{sec:discussao}. O custo fixo de falta torna
+$C$ descontínua em $\theta$. O estoque ao fim do horizonte não tem valor residual. O
+nível de serviço é medido pela taxa de atendimento
+$1 - \sum_{i,t} L_{it} / \sum_{i,t} d_{it}$.
+
+% ---------------------------------------------------------------------------
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Representação}
+\label{sec:representacao}
+
+Cada solução é um vetor $x \in [0,1]^{3|I|}$ com três genes por produto,
+$(u^s_i, u^q_i, u^f_i)$, decodificados como
+
+\begin{equation}
+  s_i = \operatorname{round}(u^s_i\, s_{\max}), \quad
+  S_i = s_i + \operatorname{round}(u^q_i\, Q_{\max}), \quad
+  j_i = 1 + \min\bigl(\lfloor u^f_i |J| \rfloor,\ |J| - 1\bigr),
+  \label{eq:decodificacao}
+\end{equation}
+
+\noindent com $s_{\max} = 400$ e $Q_{\max} = 800$, o dobro da demanda máxima por período
+e o quádruplo dela, respectivamente. Todo vetor gera uma política válida ($S_i \ge s_i$
+e fornecedor existente), sem reparo nem penalidade (Figura~\ref{fig:representacao}).
+Por exemplo, com $|J| = 2$, os genes $(0{,}30;\ 0{,}15;\ 0{,}62)$ de um produto geram
+$s_i = 120$, $S_i = 120 + 120 = 240$ e $j_i = 1 + \lfloor 1{,}24 \rfloor = 2$. Os genes
+são limitados a $[0,1]$ após cada operador.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      gene/.style={draw, minimum width=1.05cm, minimum height=0.6cm,
+        font=\footnotesize, inner sep=1pt},
+      caixa/.style={draw, rounded corners, align=center, font=\footnotesize,
+        inner sep=4pt},
+      seta/.style={-{Stealth[length=2mm]}},
+      chave/.style={decorate, decoration={brace, amplitude=4pt, mirror}}]
+    \node[gene] (a1) {$u^s_1$};
+    \node[gene, right=0pt of a1] (a2) {$u^q_1$};
+    \node[gene, right=0pt of a2] (a3) {$u^f_1$};
+    \node[minimum width=1.05cm, right=0pt of a3] (dots) {$\cdots$};
+    \node[gene, right=0pt of dots] (b1) {$u^s_{|I|}$};
+    \node[gene, right=0pt of b1] (b2) {$u^q_{|I|}$};
+    \node[gene, right=0pt of b2] (b3) {$u^f_{|I|}$};
+    \draw[chave] (a1.south west) -- (a3.south east)
+      node[midway, below=4pt, font=\scriptsize] {produto 1};
+    \draw[chave] (b1.south west) -- (b3.south east)
+      node[midway, below=4pt, font=\scriptsize] {produto $|I|$};
+
+    \node[caixa, below=1.0cm of dots] (dec) {decodificação (Eq.~\ref{eq:decodificacao})\\
+      $\theta = (s_i, S_i, j_i)_{i \in I}$};
+    \node[caixa, below=0.6cm of dec] (sim) {simulador vetorizado\\
+      $N$ cenários de treino (CRN)};
+    \node[caixa, left=1.2cm of sim] (ae) {AG / ED\\ (população)};
+    \node[caixa, right=1.2cm of sim] (apt) {aptidão\\ $\hat{C}_N(\theta)$};
+
+    \draw[seta] (ae.north) |- (dec.west);
+    \draw[seta] (dec) -- (sim);
+    \draw[seta] (sim) -- (apt);
+    \draw[seta] (apt.south) -- ++(0,-0.5) -| (ae.south);
+  \end{tikzpicture}
+  \caption{Representação real com três genes por produto e laço de avaliação por
+    simulação.}
+  \label{fig:representacao}
+\end{figure}
+
+\subsection{Aptidão estocástica}
+\label{sec:aptidao}
+
+A aptidão de uma solução é $\hat{C}_N(\theta)$ (Eq.~\ref{eq:saa}), calculada com
+$N_{\text{treino}} = 50$ cenários fixos durante uma execução. Assim, todos os
+indivíduos são comparados nos mesmos cenários (números aleatórios comuns) e a aptidão é
+determinística dentro da execução. Cada execução sorteia seus próprios cenários de
+treino. A melhor solução de cada execução é reavaliada em $1.000$ cenários de teste
+independentes, comuns a todos os métodos. O custo de teste é a métrica principal, e a
+diferença entre treino e teste mede o viés otimista da SAA. O simulador é vetorizado:
+uma população inteira é avaliada nos $N$ cenários em uma única chamada.
+
+O valor de $N_{\text{treino}}$ e o orçamento foram definidos por um estudo piloto nas
+instâncias de calibração, com 500 cenários de validação. Com $N = 50$, o erro-padrão da
+média do custo da heurística (Seção~\ref{sec:referencias}) foi de 0,54\%, 0,28\% e
+0,15\% do custo nas classes pequena, média e grande, abaixo da meta de 1\%. Com o AG, o
+viés treino $\times$ validação ficou entre $-0{,}41\%$ e $+0{,}09\%$ para
+$N \in \{25, 50, 100\}$, e $N = 100$ não reduziu o custo de validação, embora tenha
+quase dobrado o tempo. Nenhuma das melhores soluções do piloto atingiu os limites
+$s_{\max}$ ou $Q_{\max}$. O piloto também acompanhou execuções de 30.000 avaliações com
+um AG (população 50, BLX-$\alpha$, $p_m = 1/n$) e uma ED (população 50, DE/rand/1/bin,
+$F = 0{,}5$, $Cr = 0{,}9$). Com 10.000 avaliações, o melhor custo de treino ficou a até
+0,62\% do valor final nas instâncias pequena e média, mas a 5,96\% (AG) e 26,87\% (ED)
+na grande. Na grande, o custo de validação com 30.000 avaliações foi 368.579 (AG) e
+377.438 (ED). O orçamento de 10.000 avaliações foi mantido por restrição de tempo
+computacional, e a falta de convergência na classe grande é tratada como resultado e
+limitação.
+
+\subsection{Algoritmo genético}
+\label{sec:ag}
+
+O AG é geracional, com população de tamanho $\mu$ inicializada uniformemente em
+$[0,1]^{n}$, $n = 3|I|$. A seleção dos pais usa ranking linear \cite{baker1985} com
+pressão seletiva 1,7. Cada filho é gerado por crossover com probabilidade 0,9, ou copia
+o primeiro pai, e passa por mutação polinomial \cite{deb2001} com índice de distribuição
+$\eta = 20$ e probabilidade por gene $p_m$. Dois operadores de crossover foram
+calibrados: o aritmético, em que cada gene do filho é uma combinação convexa dos pais
+com peso uniforme sorteado por gene, e o BLX-$\alpha$, que sorteia cada gene
+uniformemente no intervalo dos pais estendido em $\alpha = 0{,}5$ de cada lado. O melhor
+indivíduo é mantido (elitismo de um), e os $\mu-1$ filhos de cada geração são avaliados
+em lote. Os operadores são os mesmos implementados na primeira atividade prática da
+disciplina, aplicados ao intervalo $[0,1]$.
+
+\subsection{Evolução diferencial}
+\label{sec:ed}
+
+A ED \cite{storn1997} gera, para cada vetor-alvo $x_k$, um vetor doador
+$v_k = x_{r_1} + F\,(x_{r_2} - x_{r_3})$ (DE/rand/1) ou
+$v_k = x_{\text{melhor}} + F\,(x_{r_1} - x_{r_2})$ (DE/best/1), com índices distintos
+sorteados na população, e o projeta em $[0,1]$. O vetor-teste combina alvo e doador por
+crossover binomial com taxa $Cr$, garantindo ao menos um gene do doador, e substitui o
+alvo se não for pior. A versão é síncrona: os doadores usam a população da geração
+anterior, o que permite avaliar todos os vetores-teste em lote. Os operadores são os da
+segunda atividade prática da disciplina.
+
+Nos dois algoritmos, o critério de parada é o orçamento de avaliações; se a última
+geração não cabe no orçamento, apenas parte dos filhos (AG) ou dos alvos (ED) é gerada.
+Em cada execução, o AG e a ED partem da mesma população inicial (as primeiras $\mu$
+linhas de uma matriz sorteada pela semente da execução).
+
+\subsection{Métodos de referência}
+\label{sec:referencias}
+
+\paragraph{Heurística $(s,S)$.} Para cada produto $i$ e fornecedor $j$, calculam-se o
+lote econômico e o custo unitário aproximado
+
+\begin{equation}
+  Q^*_{ij} = \min\Bigl\{Q_{\max},\ \sqrt{2 O_j \mu / H_i}\Bigr\}, \qquad
+  c_{ij} = P_{ij} + \frac{O_j}{Q^*_{ij}} + \frac{H_i Q^*_{ij}}{2\mu},
+  \label{eq:heuristica}
+\end{equation}
+
+\noindent com $\mu$ a demanda média. Escolhe-se $j_i = \arg\min_j c_{ij}$, define-se
+$s_i$ como o quantil da demanda na razão crítica
+$(F_i - P_{ij_i}) / (F_i - P_{ij_i} + H_i)$ e
+$S_i = s_i + \operatorname{round}(Q^*_{ij_i})$ \cite{silver2017}. A heurística ignora o
+custo fixo compartilhado e o custo fixo de falta.
+
+\paragraph{Busca aleatória.} Amostra vetores uniformes em $[0,1]^{3|I|}$ com o mesmo
+número de avaliações dos AEs e retorna o melhor.
+
+\subsection{Instâncias}
+\label{sec:instancias}
+
+As instâncias são sintéticas e seguem as distribuições do modelo da dissertação
+(Tabela~\ref{tab:instancias}), com $T = 20$. O conjunto de teste combina três classes
+de tamanho, duas estruturas de fornecedores e duas réplicas, totalizando 12 instâncias.
+Três instâncias adicionais, uma por classe, são usadas apenas na calibração. Na
+estrutura diferenciada, os fornecedores alternam dois perfis: preço baixo com custo fixo
+alto e preço alto com custo fixo baixo. Na homogênea, todos seguem as mesmas
+distribuições. As instâncias, os cenários de validação e de teste e o gerador estão
+disponíveis em \url{https://github.com/louisgui97/CE} (pasta \texttt{TF}), e todo o
+experimento é reproduzível a partir da semente mestre 309. Seu uso mantém continuidade
+com a dissertação, que também parte de instâncias sintéticas geradas com essas
+distribuições; a Tabela~\ref{tab:instancias} resume as dimensões e características
+adotadas neste trabalho.
+
+\begin{table}[ht]
+  \centering
+  \caption{Características das instâncias. $\mathcal{U}\{a,\dots,b\}$ é a uniforme
+    discreta e $\mathcal{U}[a,b)$ a contínua.}
+  \label{tab:instancias}
+  \small
+  \begin{tabular}[t]{@{}lrrr@{}}
+    \toprule
+    Classe & $|I|$ & $|J|$ & Genes \\
+    \midrule
+    Pequena & 3 & 2 & 9 \\
+    Média & 10 & 3 & 30 \\
+    Grande & 30 & 5 & 90 \\
+    \bottomrule
+  \end{tabular}
+  \hspace{1em}
+  \begin{tabular}[t]{@{}ll@{}}
+    \toprule
+    Parâmetro & Distribuição \\
+    \midrule
+    $d_{it}$ & $\mathcal{U}\{1,\dots,200\}$, i.i.d. \\
+    $I^0_i$ & $\mathcal{U}\{1,\dots,99\}$, por cenário \\
+    $H_i$ & $\mathcal{U}[0,3)$ \\
+    $F_i$ & $\mathcal{U}\{15,\dots,20\}$ \\
+    $f^F$ & $\mathcal{U}\{60,\dots,99\}$ \\
+    $P_{ij}$, $O_j$ (homog.) & $\mathcal{U}\{5,\dots,10\}$, $\mathcal{U}\{51,\dots,80\}$ \\
+    $P_{ij}$, $O_j$ (perfil 1) & $\mathcal{U}\{3,\dots,7\}$, $\mathcal{U}\{70,\dots,100\}$ \\
+    $P_{ij}$, $O_j$ (perfil 2) & $\mathcal{U}\{8,\dots,12\}$, $\mathcal{U}\{30,\dots,50\}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Definição dos parâmetros}
+\label{sec:calibracao}
+
+Os parâmetros foram definidos por um fatorial completo em cada algoritmo
+(Tabela~\ref{tab:calibracao}), nas três instâncias de calibração, com 10 execuções por
+configuração e o mesmo orçamento do experimento final. A seleção baseou-se no custo
+médio de validação (500 cenários) de cada configuração em cada instância: escolheu-se a
+configuração de menor posto médio nas três instâncias, com desempate pela média do
+desvio percentual relativo (RPD). Na calibração, para cada instância, o RPD de uma
+configuração $c$ é
+$100(C_{c,i}-C_i^*)/C_i^*$, em que $C_{c,i}$ é seu custo médio de validação e $C_i^*$ é
+o menor custo médio de validação entre as configurações do mesmo algoritmo; o RPD médio
+é a média nas três instâncias. Os dois algoritmos foram calibrados pelo mesmo
+procedimento, com 12 configurações para o AG e 18 para a ED. Uma alternativa mais
+rigorosa seria o \textit{irace} \cite{lopez2016}.
+
+\begin{table}[ht]
+  \centering
+  \caption{Níveis testados na calibração e configuração escolhida.}
+  \label{tab:calibracao}
+  \small
+  \begin{tabular}{@{}lll l@{}}
+    \toprule
+    Algoritmo & Fator & Níveis & Escolhido \\
+    \midrule
+    \multirow{3}{*}{AG} & População & 30, 50, 100 & 30 \\
+     & Crossover & aritmético, BLX-$\alpha$ ($\alpha = 0{,}5$) & BLX-$\alpha$ \\
+     & Mutação por gene & $1/n$, $3/n$ & $1/n$ \\
+    \midrule
+    \multirow{3}{*}{ED} & População & 30, 50, 100 & 50 \\
+     & Estratégia & rand/1/bin, best/1/bin & best/1/bin \\
+     & $(F, Cr)$ & $(0{,}5;0{,}9)$, $(0{,}8;0{,}9)$, $(0{,}5;0{,}3)$ & $(0{,}5;0{,}3)$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Protocolo de comparação}
+\label{sec:protocolo}
+
+Cada método estocástico foi executado 30 vezes por instância, com orçamento de
+10.000 avaliações de aptidão. As execuções são pareadas por semente: na mesma
+execução, os métodos usam os mesmos cenários de treino, e o AG e a ED partem da mesma
+população inicial. A heurística é determinística e foi avaliada uma vez por instância.
+As métricas são o custo
+médio de teste, o desvio percentual relativo
+$\text{RPD} = 100\,(C - C^*)/C^*$, em que $C^*$ é o menor custo de teste obtido na
+instância por qualquer método, a taxa de atendimento e o tempo. Em cada instância, AG e
+ED são comparados pelo teste de Wilcoxon pareado bilateral ($\alpha = 0{,}05$) sobre os
+custos de teste das 30 execuções, com
+ajuste de Holm \cite{holm1979} sobre as 12 instâncias. Globalmente, os quatro métodos
+são comparados pelo teste de Friedman sobre os custos médios por instância, com
+\textit{post-hoc} contra o método de menor posto médio (controle),
+$z = (R_i - R_c)/\sqrt{k(k+1)/(6N)}$, em que $R_i$ e $R_c$ são os postos médios do
+método $i$ e do controle, $k = 4$ métodos e $N = 12$ instâncias, e ajuste de Holm
+\cite{derrac2011}.
+
+% ---------------------------------------------------------------------------
+\section{Resultados computacionais}
+\label{sec:resultados}
+
+Os experimentos foram executados em um computador portátil com processador Intel Core
+i7-1355U (10 núcleos e 12 \textit{threads}), 32 GB de memória e Windows 11, com Python
+3.14.2, NumPy 2.5.5 e SciPy 1.18.1. As execuções foram distribuídas em 11 processos
+paralelos, com uma \textit{thread} por processo. Os tempos relatados são de relógio por
+execução, sob essa carga paralela, e servem apenas para comparar os métodos entre si.
+A calibração levou cerca de 27 minutos e o experimento final, 31 minutos.
+
+Na calibração, o crossover BLX-$\alpha$ superou o aritmético em todas as combinações de
+população e mutação nas instâncias média e grande; com população 30 e mutação $1/n$, o
+custo médio de validação na instância grande foi 396.425 com BLX-$\alpha$ e 491.015 com
+o aritmético. Na instância pequena, as 12 configurações do AG ficaram a menos de 0,5\%
+umas das outras. Populações menores foram melhores na instância grande: com 10.000
+avaliações, uma população de 100 completa apenas 100 gerações. Na ED, a combinação
+best/1/bin com $(F, Cr) = (0{,}5;0{,}3)$ obteve os três menores postos médios entre as
+populações testadas, e a configuração escolhida (população 50) empatou em posto médio com
+a de população 100, sendo escolhida pelo menor RPD médio. Com $(F, Cr) = (0{,}5;0{,}9)$, a mesma estratégia teve os três piores postos médios da
+grade, o que sugere convergência prematura quando o vetor-teste herda quase todos os
+genes de um doador centrado no melhor indivíduo.
+Na instância grande, a ED calibrada obteve custo médio de validação de 380.230, contra
+396.425 do AG calibrado, o que inverte o resultado do estudo piloto, feito com
+DE/rand/1/bin e $Cr = 0{,}9$.
+
+\begin{table}[ht]
+  \centering
+  \caption{Custo médio de teste $\pm$ desvio-padrão em 30 execuções (em milhares), menor
+    custo de teste obtido na instância ($C^*$, em milhares) e RPD médio (\%) por
+    instância e método; para BA e HEU, apenas o RPD. Em negrito, o menor RPD da linha. As
+    duas últimas linhas trazem o RPD médio e o tempo médio por execução.}
+  \label{tab:resultados}
+  \small
+  \tabelagerada{resultados}{tabela gerada: tabelas/resultados.tex}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Testes estatísticos. Acima: diferença média de custo de teste AG $-$ ED por
+    instância, com intervalo de confiança de 95\% ($t$ pareado), e teste de Wilcoxon
+    pareado com ajuste de Holm. Abaixo: teste de Friedman sobre os custos médios das 12
+    instâncias, com \textit{post-hoc} contra o controle e ajuste de Holm.}
+  \label{tab:estatistica}
+  \small
+  \tabelagerada{estatistica}{tabela gerada: tabelas/estatistica.tex}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \caption{Melhores políticas de cada execução reavaliadas nos cenários de teste, em
+    médias por classe: tamanho médio do lote $S-s$ (em unidades), pedidos a fornecedores
+    por período (Ped./per.), produtos por pedido a um fornecedor (Prod./ped.),
+    participação do custo fixo de pedido no custo total (Fixo), taxa de atendimento
+    (Atend.) e fração dos produtos atribuídos ao fornecedor de menor preço unitário
+    (Menor preço).}
+  \label{tab:politicas}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \tabelagerada{politicas}{tabela gerada: tabelas/politicas.tex}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \figuragerada{convergencia}{figura gerada: figuras/convergencia.pdf}
+  \caption{Convergência por classe de instância: distância percentual do melhor custo de
+    treino até o momento ao menor custo de treino final da mesma execução entre os três
+    métodos (média de 30 execuções por instância; eixo vertical em escala
+    logarítmica simétrica).}
+  \label{fig:convergencia}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \figuragerada{rpd}{figura gerada: figuras/rpd.pdf}
+  \caption{Distribuição do RPD de teste por método e classe de instância.}
+  \label{fig:rpd}
+\end{figure}
+
+\paragraph{Qualidade das soluções.} O AG e a ED superaram a heurística e a busca
+aleatória em todas as instâncias (Tabela~\ref{tab:resultados} e
+Figura~\ref{fig:rpd}). Na classe pequena, os dois ficaram, em média, no máximo 0,11\%
+acima de $C^*$, com desvios-padrão menores que 40, enquanto a heurística ficou de 11\%
+a 19\% acima. Nas classes média e grande, o RPD médio da ED foi 1,15\% e 3,73\%, contra
+3,53\% e 6,86\% do AG, 15,91\% e 12,42\% da heurística e 47,59\% e 72,86\% da busca
+aleatória. Em relação à heurística, o custo médio de teste caiu de 2,0\% a 15,9\% com o
+AG e de 7,4\% a 15,9\% com a ED, conforme a instância. O AG teve custo menor que o da
+heurística em todas as execuções de nove instâncias, em 97\% das execuções de duas e em
+77\% em i30\_j5\_dif\_r2; a ED, em pelo menos 97\% das execuções de cada instância. Os
+dois AEs superaram a busca aleatória em todas as execuções. O menor custo de teste
+$C^*$ veio da ED em dez instâncias e do AG em duas.
+
+\paragraph{Comparação entre AG e ED.} Na classe pequena, não houve diferença
+significativa em nenhuma instância (Tabela~\ref{tab:estatistica}). Nas classes média e
+grande, a ED foi significativamente melhor em sete das oito instâncias, com diferenças
+médias de 1.676 a 4.156 na classe média e de 6.877 a 20.821 nas instâncias grandes em
+que a diferença foi significativa. Em i30\_j5\_hom\_r2, a diferença média de 3.697 não
+foi significativa após o ajuste de Holm ($p = 0{,}064$). O AG não foi melhor em nenhuma
+instância. No teste de Friedman ($\chi^2_F = 32{,}80$, $p = 3{,}5 \times 10^{-7}$), a
+ED teve o menor custo médio nas 12 instâncias (posto médio 1,00) e o AG ficou sempre em
+segundo (posto médio 2,00). O \textit{post-hoc} rejeitou a igualdade entre a ED e a
+heurística e entre a ED e a busca aleatória, mas não entre a ED e o AG ($p$ ajustado de
+0,058). Com quatro métodos e 12 instâncias, a diferença de um posto médio fica no limite
+de detecção desse teste, e a evidência da superioridade da ED vem dos testes por
+instância.
+
+\paragraph{Convergência.} Na classe pequena, os dois algoritmos ficaram a menos de
+0,2\% do melhor valor final da execução com 2.500 avaliações
+(Figura~\ref{fig:convergencia}). Na classe média, a ED passou à frente do AG com 1.250
+avaliações, e o AG reduziu a distância apenas de 3,2\% para 2,7\% entre 5.000 e 10.000
+avaliações. Na classe grande, o AG reduziu o custo mais rápido no início, mas a ED o
+superou a partir de 3.500 avaliações. Entre 7.500 e 10.000 avaliações, os dois ainda
+melhoraram cerca de 2,3 pontos percentuais, o que confirma o resultado do piloto: o
+orçamento não basta para a convergência nessa classe.
+
+\paragraph{Políticas encontradas.} As políticas do AG e da ED usam lotes muito menores
+que os da heurística (Tabela~\ref{tab:politicas}): o tamanho médio do lote $S-s$ foi de
+15 a 75 unidades, contra 112 a 146, e o ponto de pedido médio foi de 139 a 166, contra
+176 a 180. Com isso, cada fornecedor usado recebe pedido em quase todos os períodos: o
+número de pedidos por período fica próximo do número médio de fornecedores usados, que
+foi de 1,25, 2,5 e 4,0 nas três classes para os AEs e para a heurística. O custo de
+manutenção dos AEs foi de 44\% a 49\% menor que o da heurística em todas as classes e
+estruturas. Em contrapartida, os AEs aceitaram mais faltas, com taxa de atendimento de
+97,4\% a 98,7\%, contra 99,9\% da heurística. A heurística dimensiona o lote pelo EOQ,
+que, com custos de manutenção baixos ($H_i < 3$), gera lotes e estoques grandes. O custo
+fixo de pedido respondeu por apenas 1,3\% a 3,9\% do custo total da heurística e dos
+AEs, de modo que o incentivo para consolidar pedidos por fornecedor é fraco nessas
+instâncias; a consolidação observada, de 2,5 a 6,6 produtos por pedido nos AEs, decorre
+de pedir quase todo período.
+
+Na escolha de fornecedores, todos os métodos, exceto a busca aleatória, atribuíram todos
+os produtos das instâncias diferenciadas a fornecedores do perfil 1 (preço baixo e custo
+fixo alto). A heurística sempre escolheu o fornecedor de menor preço unitário, enquanto
+o AG o fez para 89\% e 74\% dos produtos nas classes média e grande, e a ED para 96\% e
+80\%. Nas instâncias diferenciadas da classe grande, isso elevou o custo de compra do
+AG em 9,0\% e o da ED em 3,8\% em relação à heurística. A vantagem dos AEs vem,
+portanto, dos parâmetros $(s,S)$, e a escolha do fornecedor é a parte da solução que
+eles resolveram pior.
+
+\paragraph{Viés e tempo.} A diferença entre os custos de treino e de teste das
+soluções do AG e da ED ficou entre $-0{,}38\%$ e $+0{,}04\%$ do custo de teste em todas
+as instâncias. Ou seja, a otimização com 50 cenários subestimou pouco o custo fora da
+amostra. O tempo médio por execução foi semelhante entre o AG e a ED (17,8 e 16,5~s) e
+é dominado pela simulação; a heurística é instantânea.
+
+% ---------------------------------------------------------------------------
+\section{Discussão}
+\label{sec:discussao}
+
+Nas instâncias testadas e com 10.000 avaliações, a ED calibrada foi o melhor método
+comparado, e o AG, técnica principal do trabalho, só se igualou a ela na classe
+pequena. Duas características podem explicar a vantagem da ED. Primeiro, com
+$Cr = 0{,}3$, cada vetor-teste altera poucos genes do alvo, o que lembra uma busca por
+coordenadas e combina com um problema em que os produtos interagem pouco: o único
+acoplamento entre eles é o custo fixo compartilhado, que responde por menos de 4\% do
+custo. Segundo, a ED só substitui um vetor por outro não pior, enquanto o AG geracional
+com população 30, que preserva apenas o melhor indivíduo, tende a perder diversidade
+cedo. Isso é coerente com a melhora inicial mais rápida do AG na classe grande e com sua
+estagnação na classe média (Figura~\ref{fig:convergencia}). Essas explicações são
+hipóteses e não foram testadas isoladamente.
+
+A calibração mudou a comparação. No piloto, com DE/rand/1/bin e $Cr = 0{,}9$, a ED foi
+pior que o AG na instância grande de calibração; após a calibração, a ordem se inverteu.
+Sem calibração equivalente, a conclusão seria a oposta. O orçamento também condiciona o
+resultado: na classe grande, nenhum dos dois algoritmos convergiu, e a ordem entre eles
+com mais avaliações não foi avaliada com as configurações calibradas.
+
+Do ponto de vista prático, os AEs reduziram o custo em relação à heurística com lotes
+menores e uma taxa de atendimento um pouco menor. Esse equilíbrio depende dos custos de
+falta das instâncias; se o nível de serviço for uma restrição, e não um custo, o
+problema precisa ser reformulado. A heurística é instantânea, enquanto cada execução dos
+AEs levou de 6 a 32~s, tempo aceitável para políticas revisadas com pouca frequência. A
+escolha do fornecedor é o ponto fraco da representação: o gene contínuo dividido em
+$|J|$ faixas ignora os preços, e os AEs deixaram de escolher o fornecedor mais barato
+em 20\% a 26\% dos produtos da classe grande. Inicializar parte da população com a
+solução da heurística ou aplicar uma busca local à atribuição de fornecedores são
+extensões diretas.
+
+As conclusões se restringem às instâncias testadas. As principais limitações são: dados
+sintéticos, com custo fixo de pedido pequeno em relação aos demais custos; compra de
+cada produto de um único fornecedor (\textit{single sourcing}), sem a divisão do pedido
+entre fornecedores permitida no modelo da dissertação; política estacionária;
+\textit{lead time} nulo;
+ausência de valor residual; orçamento fixo de avaliações, insuficiente para a
+convergência na classe grande; e comparação entre apenas duas meta-heurísticas.
+
+% ---------------------------------------------------------------------------
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho ajustou políticas $(s,S)$ com seleção de fornecedores em um modelo de
+estoque estocástico multiproduto por otimização via simulação. Um AG com representação
+real, técnica principal, foi comparado à ED, a uma heurística clássica e à busca
+aleatória, com o mesmo orçamento e calibração equivalente. Nas 12 instâncias
+sintéticas, os dois AEs obtiveram custos de teste menores que os da heurística em quase
+todas as execuções e menores que os da busca aleatória em todas. O AG e a ED empataram
+nas instâncias pequenas, e a ED calibrada foi significativamente melhor em sete das oito
+instâncias médias e grandes. As políticas encontradas usam lotes pequenos, pedem quase
+todo período e trocam parte do nível de atendimento por menos estoque; a escolha de
+fornecedores foi o componente pior resolvido.
+
+Como trabalhos futuros, propõem-se: reamostrar os cenários de treino a cada geração
+\cite{jin2005}; aumentar o orçamento na classe grande; incluir \textit{lead time}
+positivo e divisão de pedidos entre fornecedores; gerar instâncias com custos fixos
+maiores, em que a consolidação de pedidos pese mais; combinar os AEs com a heurística na
+inicialização ou com busca local na atribuição de fornecedores; e comparar outras
+meta-heurísticas.
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

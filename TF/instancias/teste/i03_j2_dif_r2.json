@@ -1,0 +1,37 @@
+{
+  "name": "i03_j2_dif_r2",
+  "num_products": 3,
+  "num_suppliers": 2,
+  "num_periods": 20,
+  "structure": "dif",
+  "seed": 2085225098,
+  "prices": [
+    [
+      3.0,
+      12.0
+    ],
+    [
+      7.0,
+      12.0
+    ],
+    [
+      5.0,
+      10.0
+    ]
+  ],
+  "order_costs": [
+    87.0,
+    50.0
+  ],
+  "holding_costs": [
+    2.109242227380016,
+    2.3288281157435167,
+    2.4475049730137046
+  ],
+  "stockout_costs": [
+    19.0,
+    20.0,
+    20.0
+  ],
+  "fixed_stockout_cost": 72.0
+}

@@ -7,3 +7,14 @@ venv/
 build/
 dist/
 results/
+
+# LaTeX (artigo do trabalho final)
+TF/artigo/*.aux
+TF/artigo/*.bbl
+TF/artigo/*.blg
+TF/artigo/*.fdb_latexmk
+TF/artigo/*.fls
+TF/artigo/*.log
+TF/artigo/*.out
+TF/artigo/*.synctex.gz
+TF/artigo/*.dvi
