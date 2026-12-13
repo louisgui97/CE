@@ -66,6 +66,8 @@ gera a figura comparativa `extremos-fitness.svg`.
 Enunciado: [TF/PEP309-2026-02-final-project.pdf](TF/PEP309-2026-02-final-project.pdf).
 Guia de decisões e etapas: [TF/guia-trabalho-final.md](TF/guia-trabalho-final.md).
 Artigo (template SBC): [TF/artigo/artigo.tex](TF/artigo/artigo.tex).
+Apresentação: [PowerPoint editável com notas de fala](TF/apresentacao.pptx) e
+[PDF para entrega no Moodle](TF/apresentacao.pdf).
 
 O trabalho reimplementa o modelo de estoque estocástico multiproduto e
 multifornecedor da minha dissertação (demanda aleatória, vendas perdidas e
